@@ -1,0 +1,44 @@
+# Run Patronbook with PostgreSQL on your own machine or server:
+#
+#   cp .env.example .env        # then set PATRONBOOK_SECRET_KEY and the database password
+#   docker compose up -d
+#   docker compose exec web python -m patronbook createsuperuser
+#
+# Then open http://localhost:8000. Put a TLS-terminating proxy in front for production.
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: patronbook
+      POSTGRES_USER: patronbook
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-patronbook}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U patronbook -d patronbook"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    image: ghcr.io/lobojoel2003/patronbook:${PATRONBOOK_VERSION:-latest}
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgres://patronbook:${POSTGRES_PASSWORD:-patronbook}@db:5432/patronbook
+      PATRONBOOK_SECRET_KEY: ${PATRONBOOK_SECRET_KEY:?Set PATRONBOOK_SECRET_KEY in .env}
+      PATRONBOOK_ALLOWED_HOSTS: ${PATRONBOOK_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      PATRONBOOK_HTTPS: ${PATRONBOOK_HTTPS:-0}
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:

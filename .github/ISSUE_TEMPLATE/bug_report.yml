@@ -1,0 +1,33 @@
+name: Bug report
+description: Something is wrong or a number looks off
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please don't paste real member names, taxpayer IDs or payroll files. Reproduce with
+        `python manage.py seed_demo` or a small made-up example.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From the page footer or `/healthz`, e.g. v1.0.0 · build 12
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: numbers
+    attributes:
+      label: Figures involved
+      description: If an amount looks wrong, which one, for which year and option, and what you expected.
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: How do you run Patronbook?
+      options: [Docker image, Docker Compose, Python package, From source]
