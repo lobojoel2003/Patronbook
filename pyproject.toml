@@ -1,0 +1,93 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "patronbook"
+dynamic = ["version"]
+description = "Patronage allocations and internal capital accounts for worker cooperatives."
+readme = "README.md"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+authors = [{ name = "Patronbook contributors" }]
+keywords = ["cooperative", "worker co-op", "patronage", "capital accounts", "1099-PATR", "django", "accounting"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Web Environment",
+  "Framework :: Django",
+  "Framework :: Django :: 5.2",
+  "Intended Audience :: Financial and Insurance Industry",
+  "Intended Audience :: Other Audience",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Office/Business :: Financial :: Accounting",
+]
+dependencies = [
+  "Django>=5.2,<5.3",
+  "psycopg[binary]>=3.2,<4",
+  "dj-database-url>=2.3,<4",
+  "whitenoise>=6.8,<7",
+  "gunicorn>=23,<28",
+  "reportlab>=4.2,<6",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3",
+  "pytest-django>=4.9",
+  "pytest-cov>=6.0",
+  "ruff>=0.8",
+  "build>=1.2",
+]
+
+[project.urls]
+Homepage = "https://github.com/lobojoel2003/Patronbook"
+Documentation = "https://github.com/lobojoel2003/Patronbook/tree/main/docs"
+Changelog = "https://github.com/lobojoel2003/Patronbook/blob/main/CHANGELOG.md"
+Issues = "https://github.com/lobojoel2003/Patronbook/issues"
+
+[project.scripts]
+patronbook = "patronbook.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "patronbook.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["patronbook*"]
+
+[tool.setuptools.package-data]
+patronbook = ["templates/**/*", "static/**/*", "**/templates/**/*", "**/static/**/*"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "tests.settings"
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
+filterwarnings = ["error::RuntimeWarning"]
+
+[tool.coverage.run]
+source = ["patronbook"]
+branch = true
+omit = ["patronbook/*/migrations/*", "patronbook/wsgi.py", "patronbook/asgi.py", "patronbook/__main__.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 85
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["patronbook/*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "SIM", "C4", "RUF", "S"]
+# RUF001-003: typographic dashes, minus signs and non-breaking spaces are deliberate.
+ignore = ["S101", "S105", "S106", "RUF001", "RUF002", "RUF003", "RUF012", "DJ001"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "B017"]
+"scripts/*" = ["S"]
