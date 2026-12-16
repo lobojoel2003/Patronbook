@@ -1,0 +1,6 @@
+Employee ID,Employee Name,Pay Period End,Regular Hours,Overtime Hours,PTO Hours,Gross Pay
+E101,Dana Reyes,01/09/2026,76.00,2.50,4.00,"$2,151.90"
+E101,Dana Reyes,01/23/2026,80.00,0.00,0.00,"$2,192.00"
+E102,Marcus Okafor,01/09/2026,72:30,0:00,8:00,"$1,986.50"
+E102,Marcus Okafor,01/23/2026,80:00,1:30,0:00,"$2,233.10"
+E103,Priya Natarajan,01/09/2026,80.00,0.00,0.00,"$2,192.00"

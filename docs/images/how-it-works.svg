@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img" aria-labelledby="t d">
+  <title id="t">How a year's surplus flows through Patronbook</title>
+  <desc id="d">The net margin is split between the collective reserve and members' accounts by patronage. Each member's allocation is partly paid in cash now and partly held in their capital account until a planned payout year.</desc>
+  <style>
+    .box { fill: #ffffff; stroke: #c9ccc7; stroke-width: 1.5; }
+    .t { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; fill: #1b1d1c; }
+    .h { font-size: 21px; font-weight: 700; }
+    .s { font-size: 15px; fill: #5f6663; }
+    .n { font-size: 17px; font-weight: 600; }
+    .arrow { stroke: #8a908d; stroke-width: 2; fill: none; marker-end: url(#a); }
+    .step { font-size: 13px; font-weight: 700; fill: #1f6f4a; letter-spacing: .08em; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#8a908d"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="520" rx="20" fill="#f6f5f1"/>
+
+  <!-- 1. Net margin -->
+  <text class="t step" x="48" y="58">1 · THE YEAR'S SURPLUS</text>
+  <rect class="box" x="48" y="76" width="250" height="120" rx="14"/>
+  <rect x="48" y="76" width="8" height="120" rx="4" fill="#1f6f4a"/>
+  <text class="t h" x="74" y="118">Net margin</text>
+  <text class="t n" x="74" y="148">$196,480</text>
+  <text class="t s" x="74" y="174">from members' work</text>
+
+  <!-- 2. Split -->
+  <text class="t step" x="400" y="58">2 · THE SPLIT MEMBERS VOTE ON</text>
+  <rect class="box" x="400" y="76" width="300" height="120" rx="14"/>
+  <rect x="400" y="76" width="8" height="120" rx="4" fill="#257de0"/>
+  <text class="t h" x="426" y="118">Collective reserve</text>
+  <text class="t n" x="426" y="148">40% · $78,592</text>
+  <text class="t s" x="426" y="174">owned by the co-op as a whole</text>
+
+  <rect class="box" x="400" y="236" width="300" height="140" rx="14"/>
+  <rect x="400" y="236" width="8" height="140" rx="4" fill="#1f6f4a"/>
+  <text class="t h" x="426" y="278">Members' allocations</text>
+  <text class="t n" x="426" y="308">60% · $117,888</text>
+  <text class="t s" x="426" y="334">shared by hours worked</text>
+  <text class="t s" x="426" y="356">(or wages, or a blend)</text>
+
+  <path class="arrow" d="M298 136 H392"/>
+  <path class="arrow" d="M298 150 C340 150 350 306 392 306"/>
+
+  <!-- 3. Cash and held -->
+  <text class="t step" x="800" y="58">3 · EACH MEMBER'S SHARE</text>
+  <rect class="box" x="800" y="76" width="352" height="120" rx="14"/>
+  <rect x="800" y="76" width="8" height="120" rx="4" fill="#f47230"/>
+  <text class="t h" x="826" y="118">Paid in cash now</text>
+  <text class="t n" x="826" y="148">at least 20%</text>
+  <text class="t s" x="826" y="174">helps cover the tax on the whole allocation</text>
+
+  <rect class="box" x="800" y="236" width="352" height="140" rx="14"/>
+  <rect x="800" y="236" width="8" height="140" rx="4" fill="#00b894"/>
+  <text class="t h" x="826" y="278">Held in their capital account</text>
+  <text class="t n" x="826" y="308">the rest, as working capital</text>
+  <text class="t s" x="826" y="334">recorded per member, per year,</text>
+  <text class="t s" x="826" y="356">with a planned payout year</text>
+
+  <path class="arrow" d="M700 296 C750 296 750 150 792 150"/>
+  <path class="arrow" d="M700 306 H792"/>
+
+  <!-- 4. Payout -->
+  <text class="t step" x="800" y="414">4 · YEARS LATER</text>
+  <rect class="box" x="800" y="428" width="352" height="64" rx="14"/>
+  <text class="t h" x="826" y="468">Paid out in the planned year</text>
+  <path class="arrow" d="M976 376 V420"/>
+
+  <text class="t s" x="48" y="430">Every step posts a balanced journal entry,</text>
+  <text class="t s" x="48" y="452">ready to import into QuickBooks or Xero, and every</text>
+  <text class="t s" x="48" y="474">member gets a plain statement of what is theirs.</text>
+</svg>
