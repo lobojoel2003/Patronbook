@@ -1,0 +1,18 @@
+{% load pb %}
+{% comment %}Stacked bars per option: collective reserve, paid in cash, held. Expects `results` and `largest`.{% endcomment %}
+<div class="splits" role="list" aria-label="How each option divides the net margin">
+  {% for r in results %}{% if r.allocation %}
+  {% with a=r.allocation %}
+  <div class="split-row" role="listitem">
+    <div class="name">Option {{ r.scenario.label }}<small class="muted">{{ r.scenario.split_label }} · {{ r.scenario.cash_bp|bp }} cash</small></div>
+    <div class="split-track" style="width: {{ a.net_margin_cents|percent_of:largest }}%">
+      <div class="split-seg s1" tabindex="0" style="flex: {{ a.collective_cents }}" aria-label="Collective reserve {{ a.collective_cents|money }}"><span class="tip">Collective reserve · {{ a.collective_cents|money }}</span></div>
+      <div class="split-seg s2" tabindex="0" style="flex: {{ a.total_cash_cents }}" aria-label="Paid in cash {{ a.total_cash_cents|money }}"><span class="tip">Paid in cash · {{ a.total_cash_cents|money }}</span></div>
+      <div class="split-seg s3" tabindex="0" style="flex: {{ a.total_retained_cents }}" aria-label="Held in capital accounts {{ a.total_retained_cents|money }}"><span class="tip">Held in capital accounts · {{ a.total_retained_cents|money }}</span></div>
+    </div>
+    <div class="split-total">{{ a.total_cash_cents|money_whole }} cash</div>
+  </div>
+  {% endwith %}
+  {% endif %}{% endfor %}
+</div>
+<div class="legend"><span><i class="swatch s1"></i>Collective reserve</span><span><i class="swatch s2"></i>Paid in cash</span><span><i class="swatch s3"></i>Held in capital accounts</span></div>

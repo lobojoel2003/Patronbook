@@ -1,0 +1,15 @@
+{% extends "registration/auth_base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block auth %}
+<h1>Sign in</h1>
+<p class="muted" style="text-align:center">See your patronage and capital account.</p>
+{% if form.errors %}<div class="callout warn" role="alert">That email or username and password did not match.</div>{% endif %}
+<form method="post" class="stack" style="margin-top:16px">
+  {% csrf_token %}
+  <div class="field"><label for="id_username">Email or username</label>{{ form.username }}</div>
+  <div class="field"><label for="id_password">Password</label>{{ form.password }}</div>
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="btn btn-primary" type="submit" style="width:100%">Sign in</button>
+</form>
+<p style="text-align:center;margin:14px 0 0;font-size:.88rem"><a href="{% url 'password_reset' %}">Forgot your password?</a></p>
+{% endblock %}

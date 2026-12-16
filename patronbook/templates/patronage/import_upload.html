@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Import hours{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'year-list' %}">Years</a> / <a href="{{ fy.get_absolute_url }}">{{ fy.label }}</a> / Import</div>
+<div class="page-head"><div><h1>Import {{ fy.label }} hours from payroll</h1><p>Export a payroll register or hours report as CSV. Patronbook adds up every row per person, so a file with one row per pay period works.</p></div></div>
+<div class="grid grid-main">
+  <form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
+    {% include "includes/field.html" with field=form.file %}
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Upload and review</button><a class="btn btn-ghost" href="{{ fy.get_absolute_url }}">Cancel</a></div>
+    <p class="card-note">Nothing is saved to members' records until you review the file and apply it.</p>
+  </form>
+  <section class="card">
+    <h2>What works</h2>
+    <ul style="padding-left:18px;margin:0;font-size:.9rem;color:var(--ink-2)">
+      <li>Comma, semicolon or tab separated; UTF-8 or Windows encoding.</li>
+      <li>Hours as <code>38.5</code>, <code>1,040.25</code> or <code>38:30</code>.</li>
+      <li>Several hour columns, e.g. regular plus overtime.</li>
+      <li>Wages as <code>$1,234.56</code> if your basis uses wages.</li>
+      <li>People are matched by payroll ID, member number, email, then name.</li>
+    </ul>
+  </section>
+</div>
+{% endblock %}

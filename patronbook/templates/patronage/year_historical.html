@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load pb %}
+{% block title %}{{ fy.label }}{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'year-list' %}">Years</a> / {{ fy.label }}</div>
+<div class="page-head"><div><h1>{{ fy.label }} <span class="chip">Opening balances</span></h1><p>These amounts were brought over from earlier records.</p></div></div>
+<section class="card flush"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Member</th><th class="num">Held when brought over</th><th>Payout year</th><th>Notice</th></tr></thead>
+  <tbody>{% for a in allocations %}<tr><td><a href="{{ a.member.get_absolute_url }}">{{ a.member.name }}</a></td><td class="num">{{ a.retained_cents|money }}</td><td class="tabular">{{ a.due_year|default:"—" }}</td><td class="muted">{{ a.get_notice_type_display }}</td></tr>{% endfor %}</tbody>
+</table></div></section>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Open a fiscal year{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'year-list' %}">Years</a> / New</div>
+<div class="page-head"><div><h1>Open a fiscal year</h1><p>Patronbook sets the dates from your fiscal year end ({{ coop.fiscal_year_end_month }}/{{ coop.fiscal_year_end_day }}) and starts you with three options to compare, based on your defaults: {{ coop.default_split_label }}.</p></div></div>
+<form method="post" class="card" style="max-width:640px">{% csrf_token %}
+  {% include "includes/form_errors.html" %}
+  <div class="form-grid">
+    {% include "includes/field.html" with field=form.year %}
+    {% include "includes/field.html" with field=form.net_margin_cents %}
+  </div>
+  <div class="form-actions"><button class="btn btn-primary" type="submit">Open the year</button><a class="btn btn-ghost" href="{% url 'year-list' %}">Cancel</a></div>
+</form>
+{% endblock %}

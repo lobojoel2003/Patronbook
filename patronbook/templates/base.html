@@ -1,0 +1,56 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}Patronbook{% endblock %} · {{ coop.name }}</title>
+  <link rel="icon" href="{% static 'patronbook/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'patronbook/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main">Skip to content</a>
+  {% block topbar %}
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brandmark" href="{% url 'home' %}">
+        <img src="{% static 'patronbook/logo.svg' %}" alt="" width="30" height="30">
+        <span><span class="brand-name">Patronbook</span><span class="brand-coop">{{ coop.name }}</span></span>
+      </a>
+      {% if user.is_authenticated %}
+      <nav class="nav" aria-label="Main">
+        {% with section=request.resolver_match.url_name|default:"" %}
+        {% if user.is_staff %}
+          <a href="{% url 'home' %}" {% if section == 'home' %}aria-current="page"{% endif %}>Dashboard</a>
+          <a href="{% url 'year-list' %}" {% if 'year' in section or section in 'fiscal-year patronage-edit import-upload import-review scenario-list scenario-edit comparison-sheet' %}aria-current="page"{% endif %}>Years</a>
+          <a href="{% url 'member-list' %}" {% if 'member' in section %}aria-current="page"{% endif %}>Members</a>
+          <a href="{% url 'payouts' %}" {% if section == 'payouts' or section == 'opening-balances' %}aria-current="page"{% endif %}>Payouts</a>
+          <a href="{% url 'journal' %}" {% if section == 'journal' or section == 'entry-detail' or section == 'trial-balance' %}aria-current="page"{% endif %}>Ledger</a>
+          <a href="{% url 'exports' %}" {% if section == 'exports' %}aria-current="page"{% endif %}>Exports</a>
+          <a href="{% url 'settings' %}" {% if section == 'settings' %}aria-current="page"{% endif %}>Settings</a>
+        {% else %}
+          <a href="{% url 'my-statement' %}" aria-current="page">My statement</a>
+        {% endif %}
+        {% endwith %}
+      </nav>
+      <div class="usermenu">
+        <span>{{ user.get_full_name|default:user.username }}</span>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbutton" type="submit">Sign out</button></form>
+      </div>
+      {% endif %}
+    </div>
+  </header>
+  {% endblock %}
+  <main id="main" class="{% block main_class %}page{% endblock %}">
+    {% include "includes/messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+  {% block footer %}
+  <footer class="footer">
+    <span>Patronbook {{ build.label }} · free software under the GNU AGPL v3</span>
+    <span>Figures are in US dollars. Patronbook prepares information, not tax advice.</span>
+  </footer>
+  {% endblock %}
+</body>
+</html>

@@ -1,0 +1,12 @@
+{% autoescape off %}Hello {{ member.display_name }},
+
+{{ coop.name }} uses Patronbook to keep track of each member's patronage and internal capital account. You can now see what the co-op has allocated to you, what has been paid in cash, what is still held for you, and the year it is planned to be paid.
+
+Choose a password to sign in:
+
+{{ protocol }}://{{ domain }}{% url 'password_reset_confirm' uidb64=uid token=token %}
+
+Your username is {{ user.get_username }}. The link works for three days; after that, use "Forgot your password?" on the sign-in page.
+
+{{ coop.name }}
+{% endautoescape %}

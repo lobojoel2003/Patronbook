@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% load pb %}
+{% block title %}Ledger{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Ledger</h1><p>Every change to money is a balanced journal entry. Entries are never edited; corrections are posted as reversals.</p></div>
+  <div class="actions">{% if balanced %}<span class="chip chip-good">✓ Debits equal credits</span>{% else %}<span class="chip chip-bad">Ledger out of balance</span>{% endif %}<a class="btn" href="{% url 'trial-balance' %}">Trial balance</a><a class="btn" href="{% url 'exports' %}">Export</a></div>
+</div>
+<form method="get" class="inline-form" style="margin-bottom:16px">
+  <div class="field"><label for="kind">Kind</label><select id="kind" name="kind"><option value="">All entries</option>{% for v, l in kinds %}<option value="{{ v }}" {% if v == kind %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="year">Fiscal year</label><select id="year" name="year"><option value="">All years</option>{% for y in years %}<option value="{{ y }}" {% if y|stringformat:"s" == year %}selected{% endif %}>FY{{ y }}</option>{% endfor %}</select></div>
+  <button class="btn" type="submit">Filter</button>
+</form>
+<section class="card flush">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Entry</th><th>Date</th><th>Memo</th><th class="num">Lines</th><th class="num">Amount</th></tr></thead>
+    <tbody>{% for e in page %}<tr>
+      <td><a href="{% url 'entry-detail' e.pk %}">{{ e.number }}</a><span class="sub">{{ e.get_kind_display }}</span></td>
+      <td class="tabular">{{ e.date|date:"M j, Y" }}</td>
+      <td>{{ e.memo }}{% if e.is_reversed %} <span class="chip">Reversed</span>{% endif %}</td>
+      <td class="num">{{ e.lines.all|length }}</td>
+      <td class="num">{{ e.total_debits|money }}</td>
+    </tr>{% empty %}<tr><td colspan="5"><div class="empty"><p>No journal entries yet. They appear when a year's allocation is posted.</p></div></td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% if page.has_other_pages %}<div class="actions" style="margin-top:14px;justify-content:center">
+  {% if page.has_previous %}<a class="btn btn-small" href="?kind={{ kind }}&year={{ year }}&page={{ page.previous_page_number }}">Newer</a>{% endif %}
+  <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn btn-small" href="?kind={{ kind }}&year={{ year }}&page={{ page.next_page_number }}">Older</a>{% endif %}
+</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}{% load pb %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">{{ coop.name }}</div>
+    <h1>Patronage and capital accounts</h1>
+    <p>What the co-op has allocated to its members, what it still holds for them, and when it is due.</p>
+  </div>
+  <div class="actions">
+    {% if current and not current.is_adopted %}<a class="btn btn-primary" href="{{ current.get_absolute_url }}">Continue {{ current.label }}</a>{% else %}<a class="btn btn-primary" href="{% url 'year-create' %}">Open a new year</a>{% endif %}
+  </div>
+</div>
+
+<section class="stats" aria-label="Totals">
+  <div class="stat accent">
+    <div class="stat-label">Held in member capital accounts</div>
+    <div class="stat-value">{{ held_cents|money_whole }}</div>
+    <div class="stat-note">for {{ members_with_balance }} member{{ members_with_balance|pluralize }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Collective reserve</div>
+    <div class="stat-value">{{ collective_cents|money_whole }}</div>
+    <div class="stat-note">owned by the co-op as a whole</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Due for payout by {{ this_year }}</div>
+    <div class="stat-value">{{ due_now_cents|money_whole }}</div>
+    <div class="stat-note">{% if due_now_cents %}<a href="{% url 'payouts' %}">Review payouts</a>{% else %}nothing due yet{% endif %}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Cash portion owed</div>
+    <div class="stat-value">{{ payable_cents|money_whole }}</div>
+    <div class="stat-note">{{ member_count }} active member{{ member_count|pluralize }}</div>
+  </div>
+</section>
+
+<div class="grid grid-main">
+  <section class="card">
+    <div class="card-head">
+      <h2>Still held, by planned payout year</h2>
+      <a class="muted" href="{% url 'payouts' %}">Payouts</a>
+    </div>
+    {% include "includes/schedule_chart.html" %}
+    <p class="card-note">Each year's retained patronage is planned for payout after the holding period the members chose. Losses reduce the soonest amounts first.</p>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>{% if current %}{{ current.label }}{% else %}This year{% endif %}</h2>{% if current %}{% include "includes/status_chip.html" with fy=current %}{% endif %}</div>
+    {% if current %}
+      {% with t=current.totals %}
+      <div class="option" style="border:0;padding:0">
+        <dl>
+          <dt>Net margin</dt><dd>{{ current.net_margin_cents|money }}</dd>
+          <dt>Members with patronage</dt><dd>{{ t.members }}</dd>
+          <dt>Hours</dt><dd>{{ t.hours|hours }}</dd>
+          {% if current.adopted_scenario %}<dt>Decision</dt><dd>Option {{ current.adopted_scenario.label }}</dd>{% endif %}
+          <dt>Options to compare</dt><dd>{{ current.scenarios.count }}</dd>
+          {% if not current.is_paid %}<dt>Cash portion due by</dt><dd>{{ current.payment_deadline|date:"M j, Y" }}</dd>{% endif %}
+        </dl>
+      </div>
+      {% endwith %}
+      <div class="actions" style="margin-top:16px">
+        <a class="btn btn-small btn-primary" href="{{ current.get_absolute_url }}">Open {{ current.label }}</a>
+        {% if current.net_margin_cents is not None %}<a class="btn btn-small" href="{% url 'comparison-sheet' current.year %}">Options sheet</a>{% endif %}
+      </div>
+    {% else %}
+      <div class="empty"><h3>No years yet</h3><p>Open your first fiscal year to start.</p><a class="btn btn-primary" href="{% url 'year-create' %}">Open a year</a></div>
+    {% endif %}
+  </section>
+</div>
+
+<div class="grid grid-2" style="margin-top:18px">
+  <section class="card flush">
+    <div class="card-head"><h2>Years</h2><a class="muted" href="{% url 'year-list' %}">All years</a></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Year</th><th>Status</th><th class="num">Net margin</th></tr></thead>
+      <tbody>
+      {% for fy in years %}
+        <tr><td><a href="{{ fy.get_absolute_url }}">{{ fy.label }}</a></td><td>{% include "includes/status_chip.html" %}</td><td class="num">{{ fy.net_margin_cents|money }}</td></tr>
+      {% empty %}<tr><td colspan="3" class="muted">No years yet.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  <section class="card flush">
+    <div class="card-head"><h2>Recent journal entries</h2><a class="muted" href="{% url 'journal' %}">Ledger</a></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Entry</th><th>Date</th><th class="num">Amount</th></tr></thead>
+      <tbody>
+      {% for e in recent_entries %}
+        <tr><td><a href="{% url 'entry-detail' e.pk %}">{{ e.get_kind_display }}</a><span class="sub">{{ e.number }}{% if e.fiscal_year %} · FY{{ e.fiscal_year }}{% endif %}</span></td><td class="tabular">{{ e.date|date:"M j, Y" }}</td><td class="num">{{ e.total_debits|money }}</td></tr>
+      {% empty %}<tr><td colspan="3" class="muted">Nothing posted yet.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+</div>
+{% endblock %}

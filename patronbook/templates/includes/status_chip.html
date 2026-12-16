@@ -1,0 +1,4 @@
+{% if fy.status == 'paid' %}<span class="chip chip-good"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0z"/></svg>{{ fy.status_label }}</span>
+{% elif fy.status == 'adopted' %}<span class="chip chip-warn"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm1-12a1 1 0 1 0-2 0v4a1 1 0 0 0 .3.7l2.8 2.8a1 1 0 0 0 1.4-1.4L11 9.6V6z"/></svg>{{ fy.status_label }}</span>
+{% elif fy.status == 'historical' %}<span class="chip">{{ fy.status_label }}</span>
+{% else %}<span class="chip chip-brand"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="10" r="4"/></svg>{{ fy.status_label }}</span>{% endif %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load static %}
+{% block topbar %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block main_class %}auth{% endblock %}
+{% block content %}
+<div class="auth-card">
+  <a class="brandmark" href="{% url 'home' %}"><img src="{% static 'patronbook/logo.svg' %}" alt="" width="44" height="44"><span><span class="brand-name">Patronbook</span><span class="brand-coop">{{ coop.name }}</span></span></a>
+  <div class="card">
+    {% block auth %}{% endblock %}
+  </div>
+  <p class="muted" style="text-align:center;font-size:.8rem;margin-top:14px">Patronbook {{ build.label }}</p>
+</div>
+{% endblock %}

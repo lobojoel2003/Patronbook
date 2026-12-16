@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% load pb %}
+{% block title %}Bring over balances{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'member-list' %}">Members</a> / Opening balances</div>
+<div class="page-head"><div><h1>Bring over capital account balances</h1><p>Moving from a spreadsheet? Upload what each member still has in their account from earlier years, and when each amount is due.</p></div></div>
+<div class="grid grid-main">
+  <form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
+    {% include "includes/form_errors.html" %}
+    <div class="form-grid">
+      {% include "includes/field.html" with field=form.file span=True %}
+      {% include "includes/field.html" with field=form.as_of %}
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Upload and check</button></div>
+  </form>
+  <section class="card">
+    <h2>File layout</h2>
+    <pre style="font-family:var(--mono);font-size:.8rem;background:var(--surface-2);padding:12px;border-radius:8px;overflow:auto;margin:0">member,year,held,payout_year,cash,notice
+M-014,2021,1840.22,2026,460.06,qualified
+Dana Reyes,2022,2210.00,2027,,</pre>
+    <p class="card-note">Each row becomes an opening tranche. One journal entry credits each member's capital account and debits opening balance equity.</p>
+  </section>
+</div>
+
+{% if preview %}
+<section class="card flush" style="margin-top:18px">
+  <div class="card-head"><h2>Check before saving</h2><span class="muted">{{ preview.rows|length }} balances · {{ preview.total_cents|money }}</span></div>
+  {% if preview.errors %}<div class="callout warn" style="margin:0 22px 12px">{% for e in preview.errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Member</th><th>Year</th><th class="num">Held</th><th>Payout year</th><th>Notice</th></tr></thead>
+    <tbody>{% for r in preview.rows %}<tr><td>{{ r.member.name }}</td><td>FY{{ r.year }}</td><td class="num">{{ r.retained_cents|money }}</td><td class="tabular">{{ r.due_year|default:"—" }}</td><td class="muted">{{ r.notice_type }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% if not preview.errors and preview.rows %}
+<form method="post" class="form-actions">{% csrf_token %}<button class="btn btn-primary" type="submit" name="confirm" value="1">Save {{ preview.rows|length }} opening balances</button></form>
+{% endif %}
+{% endif %}
+{% endblock %}

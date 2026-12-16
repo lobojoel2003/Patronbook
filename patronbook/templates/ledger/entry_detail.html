@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load pb %}
+{% block title %}{{ entry.number }}{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'journal' %}">Ledger</a> / {{ entry.number }}</div>
+<div class="page-head">
+  <div><div class="eyebrow">{{ entry.get_kind_display }}</div><h1>{{ entry.number }}</h1><p>{{ entry.memo }}</p></div>
+  <div class="muted" style="text-align:right;font-size:.88rem">{{ entry.date|date:"F j, Y" }}{% if entry.fiscal_year %} · FY{{ entry.fiscal_year }}{% endif %}<br>Posted {{ entry.created_at|date:"M j, Y g:i a" }}{% if entry.created_by %} by {{ entry.created_by }}{% endif %}</div>
+</div>
+{% if entry.reverses %}<div class="callout tint" style="margin-bottom:16px">This entry reverses <a href="{% url 'entry-detail' entry.reverses.pk %}">{{ entry.reverses.number }}</a>.</div>{% endif %}
+{% if entry.is_reversed %}<div class="callout warn" style="margin-bottom:16px">Reversed by <a href="{% url 'entry-detail' entry.reversed_by.pk %}">{{ entry.reversed_by.number }}</a>.</div>{% endif %}
+<section class="card flush">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Account</th><th>Member</th><th>Description</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead>
+    <tbody>{% for line in lines %}<tr>
+      <td>{{ line.account.code }} {{ line.account.name }}</td>
+      <td>{% if line.member %}<a href="{{ line.member.get_absolute_url }}">{{ line.member.name }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="muted">{{ line.description }}</td>
+      <td class="num">{{ line.debit_cents|money_dash }}</td><td class="num">{{ line.credit_cents|money_dash }}</td>
+    </tr>{% endfor %}</tbody>
+    <tfoot><tr><td colspan="3">{{ lines|length }} lines</td><td class="num">{{ debits|money }}</td><td class="num">{{ credits|money }}</td></tr></tfoot>
+  </table></div>
+</section>
+{% endblock %}

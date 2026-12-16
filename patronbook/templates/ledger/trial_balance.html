@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% load pb %}
+{% block title %}Trial balance{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'journal' %}">Ledger</a> / Trial balance</div>
+<div class="page-head">
+  <div><h1>Trial balance</h1><p>{% if as_of %}As of {{ as_of|date:"F j, Y" }}{% else %}All entries to date{% endif %}. Only the accounts Patronbook posts to; your full books live in QuickBooks or Xero.</p></div>
+  <form method="get" class="inline-form"><div class="field"><label for="as_of">As of</label><input id="as_of" type="date" name="as_of" value="{{ as_of|date:'Y-m-d' }}"></div><button class="btn" type="submit">Show</button></form>
+</div>
+<section class="card flush">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Account</th><th>Type</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead>
+    <tbody>{% for r in rows %}<tr><td>{{ r.account.code }} {{ r.account.name }}</td><td class="muted">{{ r.account.get_kind_display }}</td><td class="num">{{ r.debit_cents|money_dash }}</td><td class="num">{{ r.credit_cents|money_dash }}</td><td class="num">{{ r.natural_cents|money }}</td></tr>{% endfor %}</tbody>
+    <tfoot><tr><td colspan="2">Totals</td><td class="num">{{ debits|money }}</td><td class="num">{{ credits|money }}</td><td>{% if debits == credits %}<span class="chip chip-good">✓ Balanced</span>{% else %}<span class="chip chip-bad">Out of balance</span>{% endif %}</td></tr></tfoot>
+  </table></div>
+</section>
+{% endblock %}

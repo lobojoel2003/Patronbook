@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% load pb %}
+{% block title %}{{ fy.label }} patronage{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'year-list' %}">Years</a> / <a href="{{ fy.get_absolute_url }}">{{ fy.label }}</a> / Patronage</div>
+<div class="page-head">
+  <div><h1>{{ fy.label }} patronage</h1><p>{{ totals.members }} counted · {{ totals.hours|hours }} hours · {{ totals.wages_cents|money }} gross wages. Untick anyone whose hours don't earn patronage, such as candidates.</p></div>
+  {% if not locked %}<div class="actions"><a class="btn btn-primary" href="{% url 'import-upload' fy.year %}">Import from payroll</a></div>{% endif %}
+</div>
+{% if locked %}<div class="callout tint" style="margin-bottom:18px">{{ fy.label }} has been decided, so its patronage is fixed. Reopen the decision on the <a href="{{ fy.get_absolute_url }}">year page</a> to make changes.</div>{% endif %}
+<form method="post">{% csrf_token %}
+  {{ formset.management_form }}
+  <section class="card flush">
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Member</th><th class="num">Hours</th><th class="num">Gross wages</th><th>Counted</th><th>Source</th>{% if not locked %}<th>Remove</th>{% endif %}</tr></thead>
+      <tbody>
+      {% for f in formset %}
+        <tr>
+          <td>{{ f.id }}<a href="{{ f.instance.member.get_absolute_url }}">{{ f.instance.member.name }}</a>{% if f.instance.member.status == 'candidate' %}<span class="sub">Candidate</span>{% endif %}{% if f.errors %}<span class="sub" style="color:var(--bad)">{% for field in f %}{{ field.errors|join:" " }}{% endfor %}</span>{% endif %}</td>
+          <td class="num">{% if locked %}{{ f.instance.hours|hours }}{% else %}{{ f.hours }}{% endif %}</td>
+          <td class="num">{% if locked %}{{ f.instance.wages_cents|money_dash }}{% else %}{{ f.wages_cents }}{% endif %}</td>
+          <td>{% if locked %}{{ f.instance.included|yesno:"Yes,No" }}{% else %}{{ f.included }}{% endif %}</td>
+          <td class="muted">{{ f.instance.get_source_display }}{% if f.instance.import_batch %}<span class="sub">{{ f.instance.import_batch.filename }}</span>{% endif %}</td>
+          {% if not locked %}<td>{{ f.DELETE }}</td>{% endif %}
+        </tr>
+      {% empty %}
+        <tr><td colspan="6"><div class="empty"><h3>No patronage yet</h3><p>Import a payroll export or add people below.</p></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  {% if formset.forms and not locked %}<div class="form-actions"><button class="btn btn-primary" type="submit" name="save" value="1">Save changes</button></div>{% endif %}
+</form>
+
+{% if not locked %}
+<section class="card" style="margin-top:18px">
+  <h2>Add someone by hand</h2>
+  <form method="post" class="inline-form">{% csrf_token %}
+    {% include "includes/field.html" with field=add_form.member %}
+    {% include "includes/field.html" with field=add_form.hours %}
+    {% include "includes/field.html" with field=add_form.wages_cents %}
+    {% include "includes/field.html" with field=add_form.included %}
+    <button class="btn" type="submit" name="add" value="1">Add</button>
+  </form>
+</section>
+{% endif %}
+
+{% if batches %}
+<section class="card flush" style="margin-top:18px">
+  <div class="card-head"><h2>Payroll files</h2></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>File</th><th>Status</th><th class="num">Rows</th><th class="num">People</th><th class="num">Hours</th><th>Uploaded</th></tr></thead>
+    <tbody>{% for b in batches %}<tr><td>{% if b.status == 'pending' %}<a href="{% url 'import-review' fy.year b.pk %}">{{ b.filename }}</a>{% else %}{{ b.filename }}{% endif %}</td><td>{{ b.get_status_display }}</td><td class="num">{{ b.row_count }}</td><td class="num">{{ b.member_count|default:"—" }}</td><td class="num">{{ b.total_hours|hours }}</td><td class="muted">{{ b.uploaded_at|date:"M j, Y g:i a" }}{% if b.uploaded_by %} · {{ b.uploaded_by }}{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}

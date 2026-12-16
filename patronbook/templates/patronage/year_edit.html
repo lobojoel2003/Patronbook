@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ fy.label }}{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'year-list' %}">Years</a> / <a href="{{ fy.get_absolute_url }}">{{ fy.label }}</a> / Details</div>
+<div class="page-head"><h1>{{ fy.label }} details</h1></div>
+<form method="post" class="card" style="max-width:820px">{% csrf_token %}
+  {% include "includes/form_errors.html" %}
+  <div class="form-grid">
+    {% include "includes/field.html" with field=form.net_margin_cents span=True %}
+    {% include "includes/field.html" with field=form.start_date %}
+    {% include "includes/field.html" with field=form.end_date %}
+    {% include "includes/field.html" with field=form.basis %}
+    {% include "includes/field.html" with field=form.hours_weight_bp %}
+    {% include "includes/field.html" with field=form.notice_type span=True %}
+    {% include "includes/field.html" with field=form.notes span=True %}
+  </div>
+  <div class="callout tint" style="margin-top:16px"><strong>Qualified or nonqualified?</strong> With a qualified written notice, members are taxed on the whole allocation this year and at least 20% must be paid in cash. With a nonqualified notice, the held part is taxed when it is paid out later. Most worker co-ops use qualified notices; ask your tax advisor.</div>
+  <div class="form-actions"><button class="btn btn-primary" type="submit">Save</button><a class="btn btn-ghost" href="{{ fy.get_absolute_url }}">Cancel</a></div>
+</form>
+{% endblock %}

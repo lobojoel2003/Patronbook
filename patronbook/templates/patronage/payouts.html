@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% load pb %}
+{% block title %}Payouts{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Capital account payouts</h1><p>Retained patronage is paid back to members in the year planned when it was allocated. Pay out what is due, or a single member's balance from their page when they leave.</p></div>
+  <div class="actions"><a class="btn" href="{% url 'opening-balances' %}">Bring over balances</a></div>
+</div>
+<div class="grid grid-main">
+  <section class="card">
+    <div class="card-head"><h2>Still held, by planned payout year</h2></div>
+    {% include "includes/schedule_chart.html" %}
+  </section>
+  <section class="card">
+    <h2>Find what is due</h2>
+    <form method="get" class="inline-form">
+      <div class="field"><label for="through">Due in or before</label><input id="through" type="number" name="through_year" value="{{ through }}" min="1900" max="2200"></div>
+      <button class="btn" type="submit">Show</button>
+    </form>
+    <p class="card-note">{{ due|length }} amount{{ due|length|pluralize }} due by the end of {{ through }}, totalling <strong>{{ due_total|money }}</strong>.</p>
+  </section>
+</div>
+
+<form method="post" style="margin-top:18px">{% csrf_token %}
+  <input type="hidden" name="through_year" value="{{ through }}">
+  <section class="card flush">
+    <div class="card-head"><h2>Due by {{ through }}</h2></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th><span class="visually-hidden">Pay</span></th><th>Member</th><th>From</th><th>Planned</th><th class="num">Amount</th></tr></thead>
+      <tbody>{% for d in due %}<tr>
+        <td><input type="checkbox" name="allocation" value="{{ d.tranche.allocation.pk }}" checked aria-label="Pay {{ d.member.name }}"></td>
+        <td><a href="{{ d.member.get_absolute_url }}">{{ d.member.name }}</a>{% if d.member.status == 'former' %}<span class="sub">Former member</span>{% endif %}</td>
+        <td>{{ d.tranche.allocation.fiscal_year.label }}{% if d.tranche.loss_applied_cents %}<span class="sub">after {{ d.tranche.loss_applied_cents|money }} loss</span>{% endif %}</td>
+        <td class="tabular">{{ d.tranche.due_year }}{% if d.tranche.due_year < this_year %} <span class="chip chip-warn">overdue</span>{% endif %}</td>
+        <td class="num">{{ d.tranche.outstanding_cents|money }}</td>
+      </tr>{% empty %}<tr><td colspan="5"><div class="empty"><p>Nothing is due by the end of {{ through }}.</p></div></td></tr>{% endfor %}</tbody>
+      {% if due %}<tfoot><tr><td></td><td colspan="3">Total due</td><td class="num">{{ due_total|money }}</td></tr></tfoot>{% endif %}
+    </table></div>
+  </section>
+  {% if due %}
+  <section class="card" style="margin-top:18px">
+    <div class="inline-form">
+      {% include "includes/field.html" with field=form.paid_on %}
+      <div class="field" style="flex:1">{% include "includes/field.html" with field=form.note %}</div>
+      <button class="btn btn-primary" type="submit">Record the ticked payouts</button>
+    </div>
+    <p class="card-note">Posts one journal entry: each member's capital account is debited and cash is credited.</p>
+  </section>
+  {% endif %}
+</form>
+{% endblock %}

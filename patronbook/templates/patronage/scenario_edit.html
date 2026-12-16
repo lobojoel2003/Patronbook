@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Option {{ scenario.label }}{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'year-list' %}">Years</a> / <a href="{{ fy.get_absolute_url }}">{{ fy.label }}</a> / <a href="{% url 'scenario-list' fy.year %}">Options</a> / {{ scenario.label }}</div>
+<div class="page-head"><h1>Option {{ scenario.label }}</h1></div>
+<form method="post" class="card" style="max-width:760px">{% csrf_token %}
+  {% include "includes/form_errors.html" %}
+  <div class="form-grid">
+    {% include "includes/field.html" with field=form.label %}
+    {% include "includes/field.html" with field=form.name %}
+    {% include "includes/field.html" with field=form.individual_bp %}
+    {% include "includes/field.html" with field=form.cash_bp %}
+    {% include "includes/field.html" with field=form.retention_years %}
+    {% include "includes/field.html" with field=form.notes span=True %}
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">Save</button>
+    <a class="btn btn-ghost" href="{% url 'scenario-list' fy.year %}">Cancel</a>
+    <button class="btn btn-danger" type="submit" name="delete" value="1" style="margin-left:auto" formnovalidate>Remove this option</button>
+  </div>
+</form>
+{% endblock %}

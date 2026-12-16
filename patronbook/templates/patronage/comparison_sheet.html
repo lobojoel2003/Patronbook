@@ -1,0 +1,70 @@
+{% extends "base.html" %}{% load pb %}
+{% block title %}{{ fy.label }} options sheet{% endblock %}
+{% block content %}
+<div class="actions no-print" style="justify-content:space-between;margin-bottom:16px">
+  <div class="breadcrumb" style="margin:0"><a href="{% url 'year-list' %}">Years</a> / <a href="{{ fy.get_absolute_url }}">{{ fy.label }}</a> / Options sheet</div>
+  <div class="actions"><a class="btn" href="{% url 'scenario-list' fy.year %}">Edit options</a><a class="btn" href="{% url 'comparison-pdf' fy.year %}">Download PDF</a><button class="btn btn-primary" type="button" onclick="window.print()">Print</button></div>
+</div>
+<article class="sheet">
+  <header class="sheet-head">
+    <div>
+      <div class="eyebrow">{{ coop.name }}</div>
+      <h1>{{ fy.label }} patronage: options for the member vote</h1>
+      <div class="sheet-facts">
+        <span><strong>{{ fy.net_margin_cents|money }}</strong>net margin to allocate</span>
+        <span><strong>{{ totals.members }}</strong>members with patronage</span>
+        <span><strong>{{ totals.hours|hours }}</strong>hours worked</span>
+        <span><strong>{{ fy.payment_deadline|date:"M j, Y" }}</strong>cash due by</span>
+      </div>
+    </div>
+    <div class="muted" style="text-align:right;font-size:.82rem">Prepared {{ generated_on|date:"F j, Y" }}<br>{{ fy.period_label }}</div>
+  </header>
+
+  {% if ok_results %}
+  <table class="ballot">
+    <thead><tr><th></th>{% for r in ok_results %}<th>Option {{ r.scenario.label }}{% if r.scenario.name %}<small>{{ r.scenario.name }}</small>{% endif %}</th>{% endfor %}</tr></thead>
+    <tbody>
+      <tr><td>Split (individual / collective)</td>{% for r in ok_results %}<td>{{ r.scenario.split_label }}</td>{% endfor %}</tr>
+      <tr><td>Share of each allocation paid in cash</td>{% for r in ok_results %}<td>{{ r.scenario.cash_bp|bp }}</td>{% endfor %}</tr>
+      <tr><td>Years held before payout</td>{% for r in ok_results %}<td>{{ r.scenario.retention_years }}</td>{% endfor %}</tr>
+      <tr><td>To the collective reserve</td>{% for r in ok_results %}<td>{{ r.allocation.collective_cents|money }}</td>{% endfor %}</tr>
+      <tr class="strong"><td>To members' accounts</td>{% for r in ok_results %}<td>{{ r.allocation.individual_pool_cents|money }}</td>{% endfor %}</tr>
+      <tr class="indent"><td>paid in cash now</td>{% for r in ok_results %}<td>{{ r.allocation.total_cash_cents|money }}</td>{% endfor %}</tr>
+      <tr class="indent"><td>held in capital accounts</td>{% for r in ok_results %}<td>{{ r.allocation.total_retained_cents|money }}</td>{% endfor %}</tr>
+      <tr><td>Planned payout year for the held part</td>{% for r in ok_results %}<td>{{ r.allocation.due_year|default:"—" }}</td>{% endfor %}</tr>
+      {% if per_thousand %}
+      <tr class="strong"><td>For every 1,000 hours worked</td>{% for p in per_thousand %}<td>{{ p.allocated|money }}</td>{% endfor %}</tr>
+      <tr class="indent"><td>cash now / held</td>{% for p in per_thousand %}<td>{{ p.cash|money }} / {{ p.held|money }}</td>{% endfor %}</tr>
+      {% endif %}
+      <tr class="vote"><td><strong style="color:var(--ink)">Your vote</strong> (tick one)</td>{% for r in ok_results %}<td><span class="box" aria-hidden="true"></span></td>{% endfor %}</tr>
+    </tbody>
+  </table>
+
+  <div style="margin-top:20px">
+    {% include "includes/split_bars.html" with results=ok_results %}
+  </div>
+
+  <div class="sheet-note">
+    <div class="callout tint"><strong>Taxes.</strong> Members pay income tax on their whole allocation in the year it is made, including the part held in their capital account. The cash portion helps cover that tax; qualified notices need at least 20% in cash.</div>
+    <div class="callout"><strong>What "held" means.</strong> The held part stays in the co-op as working capital and is recorded in each member's capital account. It is not a bank account and earns no interest. The collective reserve is never paid out to individuals.</div>
+  </div>
+  {% for r in results %}{% for w in r.warnings %}<p class="card-note" style="color:var(--warn)">Option {{ r.scenario.label }}: {{ w }}</p>{% endfor %}{% if r.error %}<p class="card-note">Option {{ r.scenario.label }}: {{ r.error }}</p>{% endif %}{% endfor %}
+
+  <section class="page-break" style="margin-top:28px">
+    <h2>What each option means for each member</h2>
+    <div class="table-wrap"><table class="table compact">
+      <thead>
+        <tr><th rowspan="2">Member</th><th rowspan="2" class="num">Hours</th>{% for r in ok_results %}<th colspan="3" class="group" style="text-align:center">Option {{ r.scenario.label }}</th>{% endfor %}</tr>
+        <tr>{% for r in ok_results %}<th class="num group">Allocated</th><th class="num">Cash</th><th class="num">Held</th>{% endfor %}</tr>
+      </thead>
+      <tbody>{% for row in rows %}<tr>
+        <td>{{ row.member.name }}</td><td class="num">{{ row.hours|hours }}</td>
+        {% for s in row.shares %}<td class="num group">{{ s.allocated_cents|money }}</td><td class="num">{{ s.cash_cents|money }}</td><td class="num">{{ s.retained_cents|money }}</td>{% endfor %}
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% else %}
+  <div class="empty"><h3>No option can be calculated yet</h3>{% for r in results %}<p>Option {{ r.scenario.label }}: {{ r.error }}</p>{% endfor %}</div>
+  {% endif %}
+</article>
+{% endblock %}

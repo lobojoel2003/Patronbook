@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% load pb %}
+{% block title %}Review {{ batch.filename }}{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'year-list' %}">Years</a> / <a href="{{ fy.get_absolute_url }}">{{ fy.label }}</a> / Import</div>
+<div class="page-head"><div><h1>Review {{ batch.filename }}</h1><p>{{ batch.row_count }} row{{ batch.row_count|pluralize }}. Check the columns Patronbook picked, then apply.</p></div></div>
+{% if batch.status != 'pending' %}<div class="callout warn">This file was {{ batch.get_status_display|lower }}.</div>{% endif %}
+<form method="post" class="stack">{% csrf_token %}
+  <section class="card">
+    <h2>Columns</h2>
+    <div class="form-grid">
+      {% include "includes/field.html" with field=form.id_column %}
+      {% include "includes/field.html" with field=form.email_column %}
+      {% include "includes/field.html" with field=form.name_column %}
+      <div class="form-grid" style="grid-template-columns:1fr 1fr;gap:12px">{% include "includes/field.html" with field=form.first_name_column %}{% include "includes/field.html" with field=form.last_name_column %}</div>
+      {% include "includes/field.html" with field=form.hours_columns %}
+      {% include "includes/field.html" with field=form.wages_column %}
+    </div>
+    <div class="form-actions"><button class="btn" type="submit" name="preview" value="1">Update preview</button></div>
+  </section>
+
+  {% if problem %}<div class="callout warn" role="alert">{{ problem }}</div>{% endif %}
+
+  {% if preview %}
+  <section class="card flush">
+    <div class="card-head"><h2>Preview</h2><span class="muted">{{ preview.lines|length }} people · {{ preview.total_hours|hours }} hours{% if preview.total_wages_cents %} · {{ preview.total_wages_cents|money }}{% endif %} · {{ preview.matched|length }} matched · {{ preview.unmatched|length }} new</span></div>
+    {% if preview.errors %}<div class="callout warn" style="margin:0 22px 12px">{% for e in preview.errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>In the file</th><th>Matched to</th><th class="num">Rows</th><th class="num">Hours</th><th class="num">Gross wages</th></tr></thead>
+      <tbody>{% for line in preview.lines %}<tr>
+        <td>{{ line.name|default:line.key }}<span class="sub">{% if line.key %}ID {{ line.key }}{% endif %}{% if line.email %} · {{ line.email }}{% endif %}</span></td>
+        <td>{% if line.member %}<a href="{{ line.member.get_absolute_url }}">{{ line.member.name }}</a><span class="sub">by {{ line.match }}{% if line.is_candidate %} · candidate, not counted{% endif %}</span>{% else %}<span class="chip chip-warn">Not a member yet</span>{% endif %}</td>
+        <td class="num">{{ line.row_numbers|length }}</td><td class="num">{{ line.hours|hours }}</td><td class="num">{{ line.wages_cents|money_dash }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% endif %}
+
+  {% if batch.status == 'pending' %}
+  <section class="card">
+    {% include "includes/field.html" with field=form.create_missing %}
+    {% include "includes/field.html" with field=form.replace %}
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit" name="apply" value="1" {% if not preview or preview.errors %}disabled{% endif %}>Apply to {{ fy.label }}</button>
+      <button class="btn btn-danger" type="submit" name="discard" value="1">Discard this file</button>
+    </div>
+    <p class="card-note">People who are not members yet are skipped unless you tick the first box.</p>
+  </section>
+  {% endif %}
+
+  <section class="card flush">
+    <div class="card-head"><h2>First rows of the file</h2></div>
+    <div class="table-wrap"><table class="table"><thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in sample %}<tr>{% for h in headers %}<td>{{ row|get_item:h }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+  </section>
+</form>
+{% endblock %}

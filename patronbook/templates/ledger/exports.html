@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% load pb %}
+{% block title %}Exports{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Exports</h1><p>Journal entries for your accounting software, data for Form 1099-PATR, and member balances.</p></div></div>
+<div class="grid grid-2">
+  <section class="card">
+    <h2>Journal entries for QuickBooks or Xero</h2>
+    <p class="muted">Account names and codes come from <a href="{% url 'settings' %}">Settings</a>. Choose a fiscal year, or leave it blank for every entry.</p>
+    <form method="get" class="stack">
+      <div class="form-grid">
+        <div class="field"><label for="year">Fiscal year</label><select id="year" name="year"><option value="">All entries</option>{% for fy in years %}<option value="{{ fy.year }}" {% if request.GET.year == fy.year|stringformat:"s" %}selected{% endif %}>{{ fy.label }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="summarize">Detail</label><select id="summarize" name="summarize"><option value="">One line per member</option><option value="1">One line per account</option></select></div>
+        <div class="field"><label for="from">From</label><input id="from" type="date" name="from"></div>
+        <div class="field"><label for="to">To</label><input id="to" type="date" name="to"></div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" type="submit" formaction="{% url 'export-quickbooks' %}">QuickBooks CSV</button>
+        <button class="btn btn-primary" type="submit" formaction="{% url 'export-xero' %}">Xero CSV</button>
+      </div>
+    </form>
+    <p class="card-note">QuickBooks Online: Settings → Import data → Journal entries. Xero: Accounting → Manual journals → Import. Payouts and cash payments have no fiscal year; use the date range for those.</p>
+  </section>
+  <section class="card">
+    <h2>Member capital accounts</h2>
+    <p class="muted">Every member's balance, cash owed and next planned payout, for your year-end schedules.</p>
+    <a class="btn" href="{% url 'export-balances' %}">Balances CSV</a>
+    <h2 style="margin-top:22px">Allocation detail by year</h2>
+    <div class="actions">{% for fy in years %}{% if fy.is_adopted %}<a class="btn btn-small" href="{% url 'allocations-csv' fy.year %}">{{ fy.label }}</a>{% endif %}{% empty %}<span class="muted">No years decided yet.</span>{% endfor %}</div>
+  </section>
+</div>
+
+<section class="card flush" style="margin-top:18px">
+  <div class="card-head">
+    <div><h2>Form 1099-PATR data for {{ tax_year }}</h2><span class="muted">Box 1: cash plus qualified notices issued in {{ tax_year }}. Box 5: payouts of nonqualified notices.</span></div>
+    <form method="get" class="inline-form">
+      <div class="field"><label for="tax_year" class="visually-hidden">Tax year</label><select id="tax_year" name="tax_year" onchange="this.form.submit()">{% for y in tax_years %}<option value="{{ y }}" {% if y == tax_year %}selected{% endif %}>Tax year {{ y }}</option>{% empty %}<option>{{ tax_year }}</option>{% endfor %}</select></div>
+      <a class="btn btn-primary" href="{% url 'export-1099' tax_year %}">Download CSV</a>
+    </form>
+  </div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Recipient</th><th>TIN</th><th class="num">Box 1</th><th class="num">Box 5</th><th>File?</th><th>Missing</th></tr></thead>
+    <tbody>{% for r in form_rows %}<tr>
+      <td><a href="{{ r.member.get_absolute_url }}">{{ r.member.name }}</a><span class="sub">{{ r.member.address_line }}</span></td>
+      <td class="tabular">{{ r.member.masked_tin|default:"—" }}</td>
+      <td class="num">{{ r.box1_cents|money }}</td><td class="num">{{ r.box5_cents|money_dash }}</td>
+      <td>{% if r.meets_threshold %}Yes{% else %}<span class="muted">Under $10</span>{% endif %}</td>
+      <td>{% if r.missing %}<span class="chip chip-warn">{{ r.missing|join:", " }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="6"><div class="empty"><p>Nothing to report for {{ tax_year }}. Box 1 amounts appear once a year's cash portion is recorded as paid.</p></div></td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="card-note" style="padding:0 22px 18px">The CSV includes full taxpayer IDs for your filing software. Store it securely and delete it after filing. Patronbook prepares data; it does not file forms. Confirm amounts with your tax preparer.</p>
+</section>
+{% endblock %}

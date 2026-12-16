@@ -1,0 +1,1 @@
+Your patronage statement from {{ coop.name }}

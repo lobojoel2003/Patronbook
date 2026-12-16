@@ -1,0 +1,14 @@
+<div class="field{% if field.errors %} has-error{% endif %}{% if span %} span-2{% endif %}">
+  {% if field.field.widget.input_type == 'checkbox' %}
+    <label class="checkbox">{{ field }} <span>{{ field.label }}</span></label>
+  {% else %}
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {% if field.field.widget.input_type == 'radio' or field.field.widget.allow_multiple_selected and field.field.widget.input_type == 'checkbox' %}
+      <div class="choice-list">{% for choice in field %}<label>{{ choice.tag }} {{ choice.choice_label }}</label>{% endfor %}</div>
+    {% else %}
+      {{ field }}
+    {% endif %}
+  {% endif %}
+  {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+  {% if field.errors %}<ul class="errors">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+</div>

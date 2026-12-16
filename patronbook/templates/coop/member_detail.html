@@ -1,0 +1,82 @@
+{% extends "base.html" %}{% load pb %}
+{% block title %}{{ member.name }}{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'member-list' %}">Members</a> / {{ member.name }}</div>
+<div class="page-head">
+  <div class="person"><span class="avatar large" aria-hidden="true">{{ member.initials }}</span>
+    <div><h1 style="margin:0">{{ member.name }}</h1>
+      <p>{{ member.get_status_display }}{% if member.member_number %} · Member {{ member.member_number }}{% endif %}{% if member.payroll_id %} · Payroll ID {{ member.payroll_id }}{% endif %}{% if member.joined_on %} · Joined {{ member.joined_on|date:"M Y" }}{% endif %}{% if member.left_on %} · Left {{ member.left_on|date:"M Y" }}{% endif %}</p></div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{% url 'member-edit' member.pk %}">Edit</a>
+    {% if years %}<a class="btn" href="{% url 'member-statement' member.pk %}">Statement</a><a class="btn" href="{% url 'member-statement-pdf' member.pk %}">PDF</a>{% endif %}
+    <form method="post" action="{% url 'member-invite' member.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit" {% if not member.email %}disabled title="Add an email address first"{% endif %}>{% if member.user %}Resend invitation{% else %}Invite to see statements{% endif %}</button></form>
+  </div>
+</div>
+
+<section class="stats">
+  <div class="stat accent"><div class="stat-label">Held in capital account</div><div class="stat-value">{{ account.held_cents|money }}</div><div class="stat-note">{% with n=account.next_payout %}{% if n and n.due_year %}next payout {{ n.due_year }}: {{ n.outstanding_cents|money }}{% else %}no payouts scheduled{% endif %}{% endwith %}</div></div>
+  <div class="stat"><div class="stat-label">Cash received from allocations</div><div class="stat-value">{{ statement.total_cash_received_cents|money }}</div><div class="stat-note">cash portions paid</div></div>
+  <div class="stat"><div class="stat-label">Paid out from capital account</div><div class="stat-value">{{ statement.total_paid_out_cents|money }}</div><div class="stat-note">{{ statement.payouts|length }} payout{{ statement.payouts|length|pluralize }}</div></div>
+  <div class="stat"><div class="stat-label">Cash portion owed now</div><div class="stat-value">{{ payable_cents|money }}</div><div class="stat-note">allocated, not yet paid</div></div>
+</section>
+
+<div class="grid grid-main">
+  <section class="card flush">
+    <div class="card-head"><h2>Capital account by year</h2><span class="muted">Losses reduce the soonest payouts first</span></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Year</th><th class="num">Allocated</th><th class="num">Cash</th><th class="num">Held</th><th class="num">Paid out</th><th class="num">Still held</th><th>Payout</th><th></th></tr></thead>
+      <tbody>
+      {% for h in statement.history %}{% with a=h.allocation %}
+        <tr>
+          <td>{% if a.is_opening %}{{ a.fiscal_year.label }}<span class="sub">brought forward</span>{% else %}<a href="{% url 'member-statement-year' member.pk a.fiscal_year.year %}">{{ a.fiscal_year.label }}</a><span class="sub">{{ a.hours|hours }} h · {{ a.share_ppm|ppm_percent }}</span>{% endif %}</td>
+          <td class="num">{{ a.allocated_cents|money }}</td>
+          <td class="num">{{ a.cash_cents|money_dash }}</td>
+          <td class="num">{{ a.retained_cents|money }}</td>
+          <td class="num">{{ h.redeemed_cents|money_dash }}</td>
+          <td class="num"><strong>{% if a.is_loss %}—{% else %}{{ h.outstanding_cents|money }}{% endif %}</strong>{% if h.loss_applied_cents %}<span class="sub">{{ h.loss_applied_cents|money }} to loss</span>{% endif %}</td>
+          <td class="tabular">{{ a.due_year|default:"—" }}<span class="sub">{{ h.status }}</span></td>
+          <td>{% if h.outstanding_cents > 0 %}<details><summary class="linkbutton">Pay out</summary>
+            <form method="post" action="{% url 'payout-single' %}" class="stack" style="margin-top:8px;min-width:200px">{% csrf_token %}
+              <input type="hidden" name="allocation" value="{{ a.pk }}">
+              <div class="field"><label>Amount</label><input type="text" name="amount_cents" inputmode="decimal" value="{{ h.outstanding_cents|money_plain }}" required></div>
+              <div class="field"><label>Payment date</label><input type="date" name="paid_on" value="{{ payout_form.paid_on.value|date:'Y-m-d' }}" required></div>
+              <div class="field"><label>Note</label><input type="text" name="note" placeholder="e.g. member left the co-op"></div>
+              <button class="btn btn-small btn-primary" type="submit">Record payout</button>
+            </form></details>{% endif %}</td>
+        </tr>
+      {% endwith %}{% empty %}
+        <tr><td colspan="8"><div class="empty"><p>No allocations yet.</p></div></td></tr>
+      {% endfor %}
+      </tbody>
+      {% if statement.history %}<tfoot><tr><td>Total</td><td></td><td></td><td></td><td class="num">{{ statement.total_paid_out_cents|money }}</td><td class="num">{{ account.held_cents|money }}</td><td colspan="2"></td></tr></tfoot>{% endif %}
+    </table></div>
+  </section>
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><h2>Planned payouts</h2></div>
+      {% include "includes/schedule_chart.html" with schedule=account.schedule schedule_max=statement.schedule_max %}
+    </section>
+    <section class="card">
+      <h2>Contact and tax details</h2>
+      <div class="option" style="border:0;padding:0"><dl>
+        <dt>Email</dt><dd>{{ member.email|default:"—" }}</dd>
+        <dt>Taxpayer ID</dt><dd>{{ member.masked_tin|default:"missing" }}</dd>
+        <dt>Address</dt><dd>{{ member.address_line|default:"missing" }}</dd>
+        <dt>Portal login</dt><dd>{% if member.user %}{{ member.user.username }}{% else %}not invited{% endif %}</dd>
+      </dl></div>
+      {% if member.notes %}<p class="card-note">{{ member.notes|linebreaksbr }}</p>{% endif %}
+    </section>
+  </div>
+</div>
+
+{% if records %}
+<section class="card flush" style="margin-top:18px">
+  <div class="card-head"><h2>Patronage by year</h2></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Year</th><th class="num">Hours</th><th class="num">Gross wages</th><th>Counted</th><th>Source</th></tr></thead>
+    <tbody>{% for r in records %}<tr><td><a href="{% url 'patronage-edit' r.fiscal_year.year %}">{{ r.fiscal_year.label }}</a></td><td class="num">{{ r.hours|hours }}</td><td class="num">{{ r.wages_cents|money_dash }}</td><td>{% if r.included %}Yes{% else %}<span class="chip">Not counted</span>{% endif %}</td><td class="muted">{{ r.get_source_display }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}

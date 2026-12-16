@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% load pb %}
+{% block title %}Members{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Members</h1><p>{{ rows|length }} people · {{ total_held|money }} held in capital accounts</p></div>
+  <div class="actions">
+    <a class="btn" href="{% url 'opening-balances' %}">Bring over balances</a>
+    <a class="btn" href="{% url 'export-balances' %}">Download balances (CSV)</a>
+    <a class="btn btn-primary" href="{% url 'member-create' %}">Add a member</a>
+  </div>
+</div>
+<form class="inline-form no-print" method="get" style="margin-bottom:16px">
+  <div class="field" style="flex:1"><label for="q" class="visually-hidden">Search</label><input id="q" name="q" type="text" value="{{ query }}" placeholder="Search by name, email, member number or payroll ID"></div>
+  <div class="field"><label for="status" class="visually-hidden">Status</label><select id="status" name="status"><option value="">Everyone</option>{% for value, label in statuses %}<option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <button class="btn" type="submit">Filter</button>
+</form>
+<section class="card flush">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Member</th><th>Status</th><th>Member no.</th><th class="num">Held</th><th>Next payout</th><th class="num">Cash owed</th><th>Portal</th></tr></thead>
+    <tbody>
+    {% for row in rows %}{% with m=row.member a=row.account %}
+      <tr>
+        <td><div class="person"><span class="avatar" aria-hidden="true">{{ m.initials }}</span><span><a href="{{ m.get_absolute_url }}">{{ m.name }}</a>{% if m.email %}<span class="sub">{{ m.email }}</span>{% endif %}</span></div></td>
+        <td>{% if m.status == 'active' %}<span class="chip chip-good">{{ m.get_status_display }}</span>{% elif m.status == 'candidate' %}<span class="chip chip-brand">{{ m.get_status_display }}</span>{% else %}<span class="chip">{{ m.get_status_display }}</span>{% endif %}</td>
+        <td class="tabular">{{ m.member_number|default:"—" }}</td>
+        <td class="num">{{ a.held_cents|money }}</td>
+        <td class="tabular">{% with n=a.next_payout %}{% if n %}{{ n.due_year|default:"—" }} <span class="sub">{{ n.outstanding_cents|money }}</span>{% else %}—{% endif %}{% endwith %}</td>
+        <td class="num">{{ row.payable|money_dash }}</td>
+        <td>{% if m.user %}<span class="chip chip-good">Invited</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      </tr>
+    {% endwith %}{% empty %}
+      <tr><td colspan="7"><div class="empty"><h3>No members found</h3><p>Add members one by one, or import hours from payroll and let Patronbook add them.</p></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

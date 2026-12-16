@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Settings</h1><p>Your co-op's details, default allocation policy and how Patronbook's accounts map to your books.</p></div></div>
+<form method="post" class="stack">{% csrf_token %}
+  {% include "includes/form_errors.html" %}
+  <section class="card">
+    <h2>The co-op</h2>
+    <p class="muted">These appear on statements and, as the payer, on Form 1099-PATR.</p>
+    <div class="form-grid">
+      {% include "includes/field.html" with field=form.name %}
+      {% include "includes/field.html" with field=form.legal_name %}
+      {% include "includes/field.html" with field=form.ein %}
+      {% include "includes/field.html" with field=form.phone %}
+      {% include "includes/field.html" with field=form.street span=True %}
+      {% include "includes/field.html" with field=form.city %}
+      <div class="form-grid" style="grid-template-columns:1fr 2fr;gap:12px">{% include "includes/field.html" with field=form.state %}{% include "includes/field.html" with field=form.postal_code %}</div>
+      {% include "includes/field.html" with field=form.contact_email %}
+      <div class="form-grid" style="grid-template-columns:1fr 1fr;gap:12px">{% include "includes/field.html" with field=form.fiscal_year_end_month %}{% include "includes/field.html" with field=form.fiscal_year_end_day %}</div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Default allocation policy</h2>
+    <p class="muted">New years start with your default option plus two variations to compare. You can change every option before the vote.</p>
+    <div class="form-grid">
+      {% include "includes/field.html" with field=form.default_basis %}
+      {% include "includes/field.html" with field=form.default_hours_weight_bp %}
+      {% include "includes/field.html" with field=form.default_individual_bp %}
+      {% include "includes/field.html" with field=form.default_cash_bp %}
+      {% include "includes/field.html" with field=form.default_retention_years %}
+      {% include "includes/field.html" with field=form.default_notice_type %}
+    </div>
+  </section>
+  <section class="card">
+    <h2>Exports</h2>
+    <div class="form-grid">
+      {% include "includes/field.html" with field=form.export_date_format %}
+      {% include "includes/field.html" with field=form.xero_tax_rate %}
+    </div>
+  </section>
+  <section class="card flush">
+    <div class="card-head"><h2>Chart of accounts</h2><span class="muted">Match these to the accounts in QuickBooks or Xero</span></div>
+    {{ formset.management_form }}
+    <div class="table-wrap"><table class="table editable">
+      <thead><tr><th>Purpose</th><th>Number</th><th>Name in Patronbook</th><th>QuickBooks account name</th><th>Xero account code</th></tr></thead>
+      <tbody>
+      {% for f in formset %}
+        <tr>
+          <td>{{ f.id }}<strong>{{ f.instance.get_role_display }}</strong><span class="sub">{{ f.instance.get_kind_display }}{% if f.instance.is_member_ledger %} · one sub-account per member{% endif %}</span></td>
+          <td>{{ f.code }}</td><td>{{ f.name }}</td><td>{{ f.external_name }}</td><td>{{ f.external_code }}</td>
+        </tr>
+        {% if f.errors %}<tr><td colspan="5" class="muted">{{ f.errors }}</td></tr>{% endif %}
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  <div class="form-actions"><button class="btn btn-primary" type="submit">Save settings</button></div>
+</form>
+{% endblock %}

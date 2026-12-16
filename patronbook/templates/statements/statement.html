@@ -1,0 +1,70 @@
+{% extends "base.html" %}{% load pb %}
+{% block title %}{% if fy %}{{ fy.label }} statement{% else %}Statement{% endif %} · {{ member.name }}{% endblock %}
+{% block content %}
+{% if staff_view %}<div class="breadcrumb no-print"><a href="{% url 'member-list' %}">Members</a> / <a href="{{ member.get_absolute_url }}">{{ member.name }}</a> / Statement</div>{% endif %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">{{ coop.name }} · {{ member.name }}</div>
+    <h1>{% if staff_view %}{{ member.display_name }}'s {% if fy %}{{ fy.label }} patronage{% else %}capital account{% endif %}{% else %}Your {% if fy %}{{ fy.label }} patronage{% else %}capital account{% endif %}{% endif %}</h1>
+    <p>What the co-op allocated to you, what you've been paid, what it still holds for you, and when it plans to pay it.</p>
+  </div>
+  <div class="actions no-print">
+    {% if years|length > 1 %}<nav class="year-tabs" aria-label="Years">{% for y in years %}<a href="{% if staff_view %}{% url 'member-statement-year' member.pk y.year %}{% else %}{% url 'my-statement-year' y.year %}{% endif %}" {% if fy and y.pk == fy.pk %}aria-current="page"{% endif %}>{{ y.label }}</a>{% endfor %}</nav>{% endif %}
+    <a class="btn btn-primary" href="{% if staff_view %}{% if fy %}{% url 'member-statement-year-pdf' member.pk fy.year %}{% else %}{% url 'member-statement-pdf' member.pk %}{% endif %}{% else %}{% if fy %}{% url 'my-statement-year-pdf' fy.year %}{% else %}{% url 'my-statement-pdf' %}{% endif %}{% endif %}">Download PDF</a>
+  </div>
+</div>
+
+{% with a=statement.allocation nxt=statement.account.next_payout %}
+<section class="statement-hero" aria-label="Summary">
+  {% if a %}
+  <div class="stat"><div class="stat-label">Allocated to you for {{ fy.label }}</div><div class="stat-value">{{ a.allocated_cents|money }}</div><div class="stat-note">{{ a.share_ppm|ppm_percent }} of member patronage</div></div>
+  <div class="stat"><div class="stat-label">Paid to you in cash</div><div class="stat-value">{{ a.cash_cents|money }}</div><div class="stat-note">{{ statement.cash_status }}</div></div>
+  <div class="stat"><div class="stat-label">Still held from {{ fy.label }}</div><div class="stat-value">{{ statement.this_year_held_cents|money }}</div><div class="stat-note">{% if a.due_year %}planned payout in <strong>{{ a.due_year }}</strong>{% else %}nothing held{% endif %}</div></div>
+  {% endif %}
+  <div class="stat accent"><div class="stat-label">Your capital account today</div><div class="stat-value">{{ statement.held_cents|money }}</div><div class="stat-note">{% if nxt and nxt.due_year %}next payout {{ nxt.due_year }}: {{ nxt.outstanding_cents|money }}{% else %}no payouts scheduled{% endif %}</div></div>
+</section>
+
+<div class="explain" style="margin-top:18px">
+  {% if a and fy.adopted_scenario %}{% with sc=fy.adopted_scenario %}
+  <section class="card">
+    <h2>How your {{ fy.label }} allocation was worked out</h2>
+    <table class="workings">
+      <tr><td class="op"></td><td>The co-op's {{ fy.label }} net margin from member work</td><td class="num">{{ fy.net_margin_cents|money }}</td></tr>
+      <tr><td class="op">−</td><td>Kept in the collective reserve ({{ sc.collective_bp|bp }})</td><td class="num">{{ statement.year_collective_cents|money }}</td></tr>
+      <tr class="total"><td class="op">=</td><td>Shared among members by patronage ({{ sc.individual_bp|bp }})</td><td class="num">{{ statement.year_pool_cents|money }}</td></tr>
+      <tr><td class="op">×</td><td>Your share: {% if fy.basis == 'wages' %}{{ a.wages_cents|money }} of wages{% elif fy.basis == 'blend' %}{{ a.hours|hours }} hours and {{ a.wages_cents|money }} of wages{% else %}{{ a.hours|hours }} hours worked{% endif %}</td><td class="num">{{ a.share_ppm|ppm_percent }}</td></tr>
+      <tr class="total"><td class="op">=</td><td>Allocated to you</td><td class="num">{{ a.allocated_cents|money }}</td></tr>
+      <tr><td class="op"></td><td>Paid to you in cash ({{ sc.cash_bp|bp }})</td><td class="num">{{ a.cash_cents|money }}</td></tr>
+      <tr><td class="op"></td><td>Held in your capital account until {{ a.due_year|default:"—" }}</td><td class="num">{{ a.retained_cents|money }}</td></tr>
+    </table>
+    <p class="card-note">The members chose Option {{ sc.label }} ({{ sc.summary }}) on {{ fy.adopted_on|date:"F j, Y" }}.</p>
+  </section>
+  {% endwith %}{% endif %}
+  <section class="card">
+    <h2>When the money held for you is planned to be paid</h2>
+    {% include "includes/schedule_chart.html" with schedule=statement.schedule schedule_max=statement.schedule_max caption="Your capital account by planned payout year" %}
+    <p class="card-note">Planned years are set when each allocation is made. The board pays them when the co-op can afford to; this page will show any change.</p>
+  </section>
+</div>
+{% endwith %}
+
+<section class="card flush" style="margin-top:18px">
+  <div class="card-head"><h2>Your capital account, year by year</h2></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Year</th><th class="num">Allocated</th><th class="num">Cash paid</th><th class="num">Held</th><th class="num">Paid out</th><th class="num">Still held</th><th>Payout year</th></tr></thead>
+    <tbody>{% for h in statement.history %}{% with al=h.allocation %}<tr>
+      <td>{{ al.fiscal_year.label }}{% if al.is_opening %}<span class="sub">brought forward</span>{% endif %}</td>
+      <td class="num">{{ al.allocated_cents|money }}</td><td class="num">{{ al.cash_cents|money_dash }}</td><td class="num">{{ al.retained_cents|money }}</td>
+      <td class="num">{{ h.redeemed_cents|money_dash }}</td>
+      <td class="num"><strong>{% if al.is_loss %}—{% else %}{{ h.outstanding_cents|money }}{% endif %}</strong>{% if h.loss_applied_cents %}<span class="sub">{{ h.loss_applied_cents|money }} covered a loss</span>{% endif %}</td>
+      <td class="tabular">{{ al.due_year|default:"—" }}<span class="sub">{{ h.status }}</span></td>
+    </tr>{% endwith %}{% endfor %}</tbody>
+    <tfoot><tr><td>Total</td><td></td><td class="num">{{ statement.total_cash_received_cents|money }}</td><td></td><td class="num">{{ statement.total_paid_out_cents|money }}</td><td class="num">{{ statement.held_cents|money }}</td><td></td></tr></tfoot>
+  </table></div>
+</section>
+
+<div class="explain" style="margin-top:18px">
+  <section class="callout tint"><h3>Your capital account is not a bank account</h3><p style="margin:0">It is the co-op's record of money you earned through your work that the co-op is still using as working capital. The co-op owes it to you and plans to pay it in the year shown. It does not earn interest, and you can't withdraw it early except as your bylaws allow, for example when you leave.</p></section>
+  <section class="callout"><h3>Taxes</h3><p style="margin:0">{% if statement.is_qualified or not statement.allocation %}Your whole allocation, including the part held for you, counts as income in the year you receive the written notice. The cash portion is paid partly so you can cover that tax. You'll get Form 1099-PATR showing the total in Box 1. When the held part is paid out later, it isn't taxed again.{% else %}The cash portion counts as income this year. The held part was issued with a nonqualified notice, so it is taxed when it is paid to you, and will appear in Box 5 of Form 1099-PATR that year.{% endif %} This is information, not tax advice.</p></section>
+</div>
+{% endblock %}

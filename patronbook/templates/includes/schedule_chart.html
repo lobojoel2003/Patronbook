@@ -1,0 +1,21 @@
+{% load pb %}
+{% comment %}Columns of money still held, by planned payout year. Expects `schedule` (list of (year, cents)), `schedule_max`, and optional `this_year`.{% endcomment %}
+{% if schedule %}
+<figure class="chart" style="margin:0" aria-label="{{ caption|default:'Money held by planned payout year' }}">
+  <div class="chart-cols" role="list">
+    {% for year, cents in schedule %}
+    <div class="chart-col" role="listitem" tabindex="0" aria-label="{% if year %}{{ year }}{% else %}Unscheduled{% endif %}: {{ cents|money }}">
+      <span class="value" style="bottom: {{ cents|percent_of:schedule_max }}%">{{ cents|money_compact }}</span>
+      <div class="bar{% if this_year and year and year <= this_year %} due{% endif %}" style="height: {{ cents|percent_of:schedule_max }}%"></div>
+      <span class="tip">{% if year %}Planned for {{ year }}{% else %}No payout year set{% endif %} · {{ cents|money }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="chart-labels" aria-hidden="true">{% for year, cents in schedule %}<span>{% if year %}{{ year }}{% else %}—{% endif %}</span>{% endfor %}</div>
+  {% if this_year %}
+  <figcaption class="legend"><span><i class="swatch brand"></i>Planned for a later year</span><span><i class="swatch due"></i>Due in {{ this_year }} or earlier</span></figcaption>
+  {% endif %}
+</figure>
+{% else %}
+<div class="empty"><p>Nothing is held in capital accounts yet.</p></div>
+{% endif %}

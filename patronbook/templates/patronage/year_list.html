@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% load pb %}
+{% block title %}Fiscal years{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Fiscal years</h1><p>Each year: enter the net margin, import hours, compare options, let the members decide, then pay the cash portion.</p></div>
+  <div class="actions"><a class="btn btn-primary" href="{% url 'year-create' %}">Open a new year</a></div>
+</div>
+<section class="card flush">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Year</th><th>Status</th><th class="num">Net margin</th><th>Decision</th><th class="num">Allocated</th><th class="num">Cash</th><th class="num">Held</th><th class="num">Members</th></tr></thead>
+    <tbody>
+    {% for row in rows %}{% with fy=row.fy %}
+      <tr>
+        <td><a href="{{ fy.get_absolute_url }}"><strong>{{ fy.label }}</strong></a><span class="sub">{{ fy.period_label }}</span></td>
+        <td>{% include "includes/status_chip.html" %}</td>
+        <td class="num">{{ fy.net_margin_cents|money }}</td>
+        <td>{% if fy.adopted_scenario %}Option {{ fy.adopted_scenario.label }}<span class="sub">{{ fy.adopted_scenario.summary }}</span>{% elif fy.is_historical %}<span class="muted">Brought forward</span>{% else %}<span class="muted">Not yet</span>{% endif %}</td>
+        <td class="num">{{ row.allocated|money_dash }}</td>
+        <td class="num">{{ row.cash|money_dash }}</td>
+        <td class="num">{{ row.retained|money_dash }}</td>
+        <td class="num">{{ row.members|default:"—" }}</td>
+      </tr>
+    {% endwith %}{% empty %}
+      <tr><td colspan="8"><div class="empty"><h3>No fiscal years yet</h3><p>Open the year you want to allocate.</p><a class="btn btn-primary" href="{% url 'year-create' %}">Open a year</a></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

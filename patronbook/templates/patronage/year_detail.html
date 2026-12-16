@@ -1,0 +1,123 @@
+{% extends "base.html" %}{% load pb %}
+{% block title %}{{ fy.label }}{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'year-list' %}">Years</a> / {{ fy.label }}</div>
+<div class="page-head">
+  <div>
+    <div class="eyebrow">{{ fy.period_label }}</div>
+    <h1>{{ fy.label }} patronage {% include "includes/status_chip.html" %}</h1>
+    <p>{{ fy.get_basis_display }} basis · {{ fy.get_notice_type_display|lower }}s{% if fy.is_adopted and not fy.is_paid %} · cash portion due by <strong>{{ fy.payment_deadline|date:"F j, Y" }}</strong>{% endif %}</p>
+  </div>
+  <div class="actions">
+    {% if not fy.is_locked %}<a class="btn" href="{% url 'year-edit' fy.year %}">Edit details</a>{% endif %}
+    {% if fy.net_margin_cents is not None %}<a class="btn" href="{% url 'comparison-sheet' fy.year %}">Options sheet</a>{% endif %}
+    {% if fy.is_adopted %}<a class="btn btn-primary" href="{% url 'statements-zip' fy.year %}">Download all statements</a>{% endif %}
+  </div>
+</div>
+
+<div class="grid grid-main">
+  <section class="card">
+    <ol class="steps">
+      {% with has_margin=fy.has_net_margin has_hours=totals.members %}
+      <li class="step {% if has_margin %}done{% else %}current{% endif %}">
+        <span class="step-dot">{% if has_margin %}✓{% else %}1{% endif %}</span>
+        <div class="step-body"><h3>Net margin</h3>
+          <p>{% if has_margin %}<strong class="tabular" style="color:var(--ink)">{{ fy.net_margin_cents|money }}</strong> available for allocation{% if fy.net_margin_cents < 0 %} (a loss){% endif %}.{% else %}Enter the patronage-sourced net margin from your year-end books.{% endif %}</p></div>
+        <div>{% if not fy.is_locked %}<a class="btn btn-small{% if not has_margin %} btn-primary{% endif %}" href="{% url 'year-edit' fy.year %}">{% if has_margin %}Change{% else %}Enter{% endif %}</a>{% endif %}</div>
+      </li>
+      <li class="step {% if has_hours %}done{% elif has_margin %}current{% endif %}">
+        <span class="step-dot">{% if has_hours %}✓{% else %}2{% endif %}</span>
+        <div class="step-body"><h3>Patronage</h3>
+          <p>{% if has_hours %}{{ totals.members }} member{{ totals.members|pluralize }} · {{ totals.hours|hours }} hours{% if totals.wages_cents %} · {{ totals.wages_cents|money }} wages{% endif %}.{% else %}Import hours from a payroll export, or enter them by hand.{% endif %}</p>
+          {% for b in pending_imports %}<p><a href="{% url 'import-review' fy.year b.pk %}">Finish importing {{ b.filename }}</a></p>{% endfor %}</div>
+        <div class="actions">{% if not fy.is_locked %}<a class="btn btn-small{% if not has_hours %} btn-primary{% endif %}" href="{% url 'import-upload' fy.year %}">Import CSV</a>{% endif %}<a class="btn btn-small" href="{% url 'patronage-edit' fy.year %}">{% if fy.is_locked %}View{% else %}Edit{% endif %}</a></div>
+      </li>
+      <li class="step {% if fy.is_adopted %}done{% elif has_margin and has_hours %}current{% endif %}">
+        <span class="step-dot">{% if fy.is_adopted %}✓{% else %}3{% endif %}</span>
+        <div class="step-body"><h3>Compare options</h3>
+          <p>{{ fy.scenarios.count }} option{{ fy.scenarios.count|pluralize }} side by side on one page the members can vote on.</p></div>
+        <div class="actions">{% if not fy.is_locked %}<a class="btn btn-small" href="{% url 'scenario-list' fy.year %}">Edit options</a>{% endif %}{% if has_margin %}<a class="btn btn-small" href="{% url 'comparison-pdf' fy.year %}">PDF</a>{% endif %}</div>
+      </li>
+      <li class="step {% if fy.is_adopted %}done{% elif has_margin and has_hours %}current{% endif %}">
+        <span class="step-dot">{% if fy.is_adopted %}✓{% else %}4{% endif %}</span>
+        <div class="step-body"><h3>Record the members' decision</h3>
+          {% if fy.is_adopted %}
+            <p>Option {{ fy.adopted_scenario.label }} ({{ fy.adopted_scenario.summary }}) decided {{ fy.adopted_on|date:"F j, Y" }}. {% if fy.allocation_entry %}<a href="{% url 'entry-detail' fy.allocation_entry.pk %}">Journal entry {{ fy.allocation_entry.number }}</a>{% endif %}</p>
+            {% if reopen_form %}<details style="margin-top:8px"><summary class="linkbutton">Reopen the decision</summary>
+              <form method="post" action="{% url 'year-reopen' fy.year %}" class="inline-form">{% csrf_token %}
+                {% include "includes/field.html" with field=reopen_form.on %}
+                <button class="btn btn-small btn-danger" type="submit">Reverse and reopen</button>
+              </form><p class="help" style="margin-top:6px">Posts a reversing entry. Only possible until the cash portion is paid.</p></details>{% endif %}
+          {% elif adopt_form and has_margin and has_hours %}
+            <p>Once the members have voted, post the chosen option to every member's capital account.</p>
+            <form method="post" action="{% url 'year-adopt' fy.year %}" class="stack">{% csrf_token %}
+              {% include "includes/field.html" with field=adopt_form.scenario %}
+              {% include "includes/field.html" with field=adopt_form.decided_on %}
+              {% include "includes/field.html" with field=adopt_form.confirm %}
+              <button class="btn btn-primary" type="submit">Post the allocation</button>
+            </form>
+          {% else %}<p>Available once the net margin and patronage are in.</p>{% endif %}
+        </div><div></div>
+      </li>
+      <li class="step {% if fy.is_paid %}done{% elif fy.is_adopted %}current{% endif %}">
+        <span class="step-dot">{% if fy.is_paid %}✓{% else %}5{% endif %}</span>
+        <div class="step-body"><h3>Pay the cash portion</h3>
+          {% if fy.is_paid %}
+            <p>Paid {{ fy.cash_paid_on|date:"F j, Y" }}{% if fy.cash_paid_on > fy.payment_deadline %} <span class="chip chip-warn">after the {{ fy.payment_deadline|date:"M j" }} deadline</span>{% endif %}. {% if fy.cash_entry %}<a href="{% url 'entry-detail' fy.cash_entry.pk %}">Journal entry {{ fy.cash_entry.number }}</a>{% endif %}</p>
+          {% elif pay_form %}
+            <p>Pay {{ alloc_totals.cash|money }} and issue written notices by <strong>{{ fy.payment_deadline|date:"F j, Y" }}</strong>, 8½ months after year end.</p>
+            <form method="post" action="{% url 'year-pay' fy.year %}" class="inline-form">{% csrf_token %}
+              {% include "includes/field.html" with field=pay_form.on %}
+              <button class="btn btn-primary" type="submit">Record as paid</button>
+            </form>
+          {% else %}<p>Within 8½ months of year end, by {{ fy.payment_deadline|date:"F j, Y" }}.</p>{% endif %}
+        </div><div></div>
+      </li>
+      <li class="step {% if fy.is_paid %}done{% elif fy.is_adopted %}current{% endif %}">
+        <span class="step-dot">{% if fy.is_paid %}✓{% else %}6{% endif %}</span>
+        <div class="step-body"><h3>Statements, books and taxes</h3>
+          <p>Give each member their statement, send the journal entries to your bookkeeper, and prepare Form 1099-PATR.</p></div>
+        <div class="actions">{% if fy.is_adopted %}<a class="btn btn-small" href="{% url 'statements-zip' fy.year %}">Statements</a><a class="btn btn-small" href="{% url 'exports' %}?year={{ fy.year }}">Exports</a>{% endif %}</div>
+      </li>
+      {% endwith %}
+    </ol>
+  </section>
+
+  <div class="stack">
+    {% if not fy.is_adopted %}
+    <section class="card">
+      <div class="card-head"><h2>Options at a glance</h2><a class="muted" href="{% url 'comparison-sheet' fy.year %}">Full sheet</a></div>
+      {% if results %}
+        {% with largest=fy.net_margin_cents %}{% include "includes/split_bars.html" %}{% endwith %}
+        {% for r in results %}{% if r.error %}<p class="card-note">Option {{ r.scenario.label }}: {{ r.error }}</p>{% endif %}{% for w in r.warnings %}<p class="card-note" style="color:var(--warn)">Option {{ r.scenario.label }}: {{ w }}</p>{% endfor %}{% endfor %}
+      {% else %}<p class="muted">Add an option to compare.</p>{% endif %}
+    </section>
+    {% else %}
+    <section class="stats" style="grid-template-columns:1fr 1fr;margin:0">
+      <div class="stat"><div class="stat-label">Allocated to members</div><div class="stat-value">{{ alloc_totals.allocated|money_whole }}</div></div>
+      <div class="stat"><div class="stat-label">To the collective reserve</div><div class="stat-value">{{ alloc_totals.collective|money_whole }}</div><div class="stat-note">of {{ fy.net_margin_cents|money_whole }} net margin</div></div>
+      <div class="stat"><div class="stat-label">Paid in cash</div><div class="stat-value">{{ alloc_totals.cash|money_whole }}</div></div>
+      <div class="stat"><div class="stat-label">Held in capital accounts</div><div class="stat-value">{{ alloc_totals.retained|money_whole }}</div><div class="stat-note">planned payout {{ fy.adopted_scenario.retention_years|add:fy.year }}</div></div>
+    </section>
+    {% endif %}
+    {% if fy.notes %}<section class="card"><h2>Notes</h2><p>{{ fy.notes|linebreaksbr }}</p></section>{% endif %}
+  </div>
+</div>
+
+{% if allocations %}
+<section class="card flush" style="margin-top:18px">
+  <div class="card-head"><h2>{{ fy.label }} allocation by member</h2><a class="muted" href="{% url 'allocations-csv' fy.year %}">Download CSV</a></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Member</th><th class="num">Hours</th><th class="num">Share</th><th class="num">Allocated</th><th class="num">Paid in cash</th><th class="num">Held</th><th>Payout year</th><th></th></tr></thead>
+    <tbody>{% for a in allocations %}<tr>
+      <td><div class="person"><span class="avatar" aria-hidden="true">{{ a.member.initials }}</span><a href="{{ a.member.get_absolute_url }}">{{ a.member.name }}</a></div></td>
+      <td class="num">{{ a.hours|hours }}</td><td class="num">{{ a.share_ppm|ppm_percent }}</td>
+      <td class="num">{{ a.allocated_cents|money }}</td><td class="num">{{ a.cash_cents|money }}</td><td class="num">{{ a.retained_cents|money }}</td>
+      <td class="tabular">{{ a.due_year|default:"—" }}</td>
+      <td><a href="{% url 'member-statement-year' a.member.pk fy.year %}">Statement</a></td>
+    </tr>{% endfor %}</tbody>
+    <tfoot><tr><td>{{ allocations|length }} members</td><td class="num">{{ alloc_totals.hours|hours }}</td><td class="num">100%</td><td class="num">{{ alloc_totals.allocated|money }}</td><td class="num">{{ alloc_totals.cash|money }}</td><td class="num">{{ alloc_totals.retained|money }}</td><td colspan="2"></td></tr></tfoot>
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}

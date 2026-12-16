@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% load pb %}
+{% block title %}{{ fy.label }} options{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'year-list' %}">Years</a> / <a href="{{ fy.get_absolute_url }}">{{ fy.label }}</a> / Options</div>
+<div class="page-head">
+  <div><h1>{{ fy.label }} allocation options</h1><p>Each option sets the split between members and the collective reserve, how much members get in cash now, and how long the rest is held.</p></div>
+  <div class="actions">{% if fy.net_margin_cents is not None %}<a class="btn btn-primary" href="{% url 'comparison-sheet' fy.year %}">Open the options sheet</a>{% endif %}</div>
+</div>
+<div class="options" style="margin-bottom:18px">
+  {% for r in results %}{% with s=r.scenario a=r.allocation %}
+  <article class="option{% if fy.adopted_scenario_id == s.pk %} adopted{% endif %}">
+    <div class="option-label">Option {{ s.label }}</div>
+    <h3>{{ s.display_name }}</h3>
+    <dl>
+      <dt>Individual / collective</dt><dd>{{ s.split_label }}</dd>
+      <dt>Paid in cash</dt><dd>{{ s.cash_bp|bp }}</dd>
+      <dt>Held for</dt><dd>{{ s.retention_years }} year{{ s.retention_years|pluralize }}</dd>
+      {% if a %}
+      <dt>Collective reserve</dt><dd>{{ a.collective_cents|money }}</dd>
+      <dt>Cash to members</dt><dd>{{ a.total_cash_cents|money }}</dd>
+      <dt>Held for members</dt><dd>{{ a.total_retained_cents|money }}</dd>
+      {% endif %}
+    </dl>
+    {% if r.error %}<p class="warnline">{{ r.error }}</p>{% endif %}
+    {% for w in r.warnings %}<p class="warnline">{{ w }}</p>{% endfor %}
+    {% if s.notes %}<p class="card-note">{{ s.notes }}</p>{% endif %}
+    {% if not fy.is_locked %}<div class="form-actions" style="margin-top:12px"><a class="btn btn-small" href="{% url 'scenario-edit' fy.year s.pk %}">Edit</a></div>{% endif %}
+  </article>
+  {% endwith %}{% endfor %}
+</div>
+{% if not fy.is_locked %}
+<form method="post" class="card">{% csrf_token %}
+  <h2>Add an option</h2>
+  {% include "includes/form_errors.html" %}
+  <div class="form-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+    {% include "includes/field.html" with field=form.label %}
+    {% include "includes/field.html" with field=form.individual_bp %}
+    {% include "includes/field.html" with field=form.cash_bp %}
+    {% include "includes/field.html" with field=form.retention_years %}
+    <div class="span-2">{% include "includes/field.html" with field=form.name %}</div>
+    <div class="span-2">{% include "includes/field.html" with field=form.notes %}</div>
+  </div>
+  <div class="form-actions"><button class="btn btn-primary" type="submit">Add option</button></div>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{% if creating %}Add a member{% else %}Edit {{ member.name }}{% endif %}{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'member-list' %}">Members</a>{% if member %} / <a href="{{ member.get_absolute_url }}">{{ member.name }}</a>{% endif %}</div>
+<div class="page-head"><h1>{% if creating %}Add a member{% else %}Edit {{ member.name }}{% endif %}</h1></div>
+<form method="post" class="stack">{% csrf_token %}
+  {% include "includes/form_errors.html" %}
+  <section class="card">
+    <h2>Who they are</h2>
+    <div class="form-grid">
+      {% include "includes/field.html" with field=form.name %}
+      {% include "includes/field.html" with field=form.preferred_name %}
+      {% include "includes/field.html" with field=form.email %}
+      {% include "includes/field.html" with field=form.status %}
+      {% include "includes/field.html" with field=form.member_number %}
+      {% include "includes/field.html" with field=form.payroll_id %}
+      {% include "includes/field.html" with field=form.joined_on %}
+      {% include "includes/field.html" with field=form.left_on %}
+    </div>
+  </section>
+  <section class="card">
+    <h2>For Form 1099-PATR</h2>
+    <p class="muted">The co-op needs these to report patronage dividends to the IRS. The taxpayer ID is shown masked everywhere except the 1099-PATR export.</p>
+    <div class="form-grid">
+      {% include "includes/field.html" with field=form.tin span=True %}
+      {% include "includes/field.html" with field=form.street span=True %}
+      {% include "includes/field.html" with field=form.city %}
+      <div class="form-grid" style="grid-template-columns:1fr 2fr;gap:12px">
+        {% include "includes/field.html" with field=form.state %}
+        {% include "includes/field.html" with field=form.postal_code %}
+      </div>
+      {% include "includes/field.html" with field=form.notes span=True %}
+    </div>
+  </section>
+  <div class="form-actions"><button class="btn btn-primary" type="submit">Save</button><a class="btn btn-ghost" href="{% if member %}{{ member.get_absolute_url }}{% else %}{% url 'member-list' %}{% endif %}">Cancel</a></div>
+</form>
+{% endblock %}
